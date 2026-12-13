@@ -30,7 +30,15 @@ Repositório único: `fcoliveira-utfpr/dados_met` — código (pipeline + biblio
 | pr | 0.00686666 | 225.0 | mm |
 | ET | 0.05118110 | -0.0511811 | mm |
 
-## 2. Estimativa de tamanho (confirmar na etapa 0)
+## 2. Resultado da etapa 0 (inspeção do asset)
+
+- `ImageCollection` única, 23 741 imagens (1961-01-01 a 2025-12-31), 1 imagem/dia com as 7 bandas.
+- Grade 391 × 393, pixel 0,09999847°, origem (-73,9; 5,4), EPSG:4326; 71 007 pixels válidos (máscara fixa).
+- `pr`, `Tmax`, `Tmin`: int16, sem dado = -32768 (chuva zero = -32767).
+- `Rs`, `RH`, `u2`, `ET`: uint8, sem dado = 0.
+- Mantidos os tipos nativos nos NetCDF. Piloto 1961: pr = 18,8 MB, RH = 7,3 MB; ~20–60 s/ano no GEE.
+
+## 2b. Estimativa de tamanho
 
 - Grade 0,1° ≈ 400 × 400 px; 23 741 dias.
 - Anual: ~117 MB bruto → ~20–70 MB comprimido; 7 × 65 = 455 arquivos.
@@ -70,9 +78,9 @@ m = bd.mapa("pr", "2024-01-01", "2024-01-10", area="brasil", agregacao=None)  # 
 
 ## 5. Etapas
 
-0. [ ] Inspecionar o asset (`scripts/00_inspecionar_asset.py`): estrutura, bandas, projeção, dtype, nodata, fórmula de escala.
+0. [x] Inspecionar o asset (`scripts/00_inspecionar_asset.py`): estrutura, bandas, projeção, dtype, nodata, fórmula de escala.
 1. [ ] Service account + secret no repositório.
-2. [ ] Fase A piloto: 1 variável × 1 década; validar 10 pixels contra o GEE.
+2. [x] Fase A piloto (`scripts/01_exportar_anual.py`): pr 1961 publicado em `pr-anual-v1`; 30 valores conferidos com o GEE.
 3. [ ] Fases A → B → C → D completas.
 4. [ ] Biblioteca: `ponto()` → `mapa()` → testes → PyPI.
 

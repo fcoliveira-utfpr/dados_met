@@ -5,3 +5,6 @@ __pycache__/
 tmp/
 *.json.key
 gee-sa*.json
+.venv/
+logs/
+saida_teste/
