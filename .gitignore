@@ -1,0 +1,7 @@
+inspecao_asset.json
+*.nc
+__pycache__/
+.cache/
+tmp/
+*.json.key
+gee-sa*.json
