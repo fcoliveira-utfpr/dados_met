@@ -8,3 +8,4 @@ gee-sa*.json
 .venv/
 logs/
 saida_teste/
+aux_teste/
