@@ -1,0 +1,19 @@
+"""brdwgd — dados meteorológicos diários do BR-DWGD (Xavier et al.) para ponto, município, estado e Brasil.
+
+    import brdwgd as bd
+    df = bd.ponto(-25.70, -53.06, "1991-01-01", "2020-12-31", ["pr", "Tmax"])
+    m  = bd.mapa("pr", "2024-01-01", "2024-01-31", area="estado", codigo="PR")
+    bd.plotar(m)
+
+Os dados vêm das releases de github.com/fcoliveira-utfpr/dados_met e ficam em cache em
+~/.cache/brdwgd (mude com a variável de ambiente BRDWGD_CACHE).
+"""
+from .api import mapa, ponto, serie_area
+from .areas import estados, municipios
+from .config import CITACAO, VARIAVEIS
+from .download import limpar_cache, tamanho_cache
+from .figura import plotar
+
+__version__ = "0.1.0"
+__all__ = ["ponto", "mapa", "serie_area", "municipios", "estados", "plotar",
+           "limpar_cache", "tamanho_cache", "VARIAVEIS", "CITACAO"]

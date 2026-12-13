@@ -9,3 +9,5 @@ gee-sa*.json
 logs/
 saida_teste/
 aux_teste/
+*.egg-info/
+.pytest_cache/

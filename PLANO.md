@@ -82,7 +82,7 @@ m = bd.mapa("pr", "2024-01-01", "2024-01-10", area="brasil", agregacao=None)  # 
 1. [ ] Service account + secret no repositório.
 2. [x] Fase A piloto (`scripts/01_exportar_anual.py`): pr 1961 publicado em `pr-anual-v1`; 30 valores conferidos com o GEE.
 3. [x] Fase A completa (455 arquivos, 8,7 GB, 13/12/2026) e Fase D (`aux-v1`, IBGE 2024). [ ] Fases B (tiles) e C (mensais).
-4. [ ] Biblioteca: `ponto()` → `mapa()` → testes → PyPI.
+4. [x] Biblioteca `brdwgd` (src/brdwgd): ponto(), mapa() com suavização bilinear, serie_area(), plotar(). [ ] PyPI.
 
 ## 6. Atenção
 

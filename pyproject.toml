@@ -1,0 +1,23 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "brdwgd"
+version = "0.1.0"
+description = "Dados meteorológicos diários do BR-DWGD (1961–2025) para ponto, município, estado e Brasil"
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "MIT" }
+authors = [{ name = "Fabrício Correia de Oliveira" }]
+dependencies = ["numpy", "pandas", "xarray", "h5netcdf", "h5py", "pyarrow", "shapely>=2"]
+
+[project.optional-dependencies]
+figuras = ["matplotlib"]
+pipeline = ["earthengine-api", "pyshp"]
+
+[project.urls]
+Repositorio = "https://github.com/fcoliveira-utfpr/dados_met"
+
+[tool.setuptools.packages.find]
+where = ["src"]
