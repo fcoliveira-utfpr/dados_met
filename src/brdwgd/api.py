@@ -8,10 +8,10 @@ import pandas as pd
 import shapely
 import xarray as xr
 
-from . import areas, config, download
+from . import areas, config, download, escala as esc
 from .grade import Bilinear, coords, indice
 
-AGREGACOES = ("soma", "media", "max", "min")
+AGREGACOES = esc.AGREGACOES
 
 
 # ----------------------------------------------------------------------------- leitura
@@ -59,13 +59,18 @@ def _janela_anual(var, t0, t1, i0, i1, j0, j1):
 
 # ----------------------------------------------------------------------------- ponto
 def ponto(lat: float, lon: float, inicio: str = f"{config.ANO_INI}-01-01",
-          fim: str = f"{config.ANO_FIM}-12-31", variaveis=None, interpolar: bool = False) -> pd.DataFrame:
-    """Série diária num ponto.
+          fim: str = f"{config.ANO_FIM}-12-31", variaveis=None, interpolar: bool = False,
+          escala: str = "diario", agregacao=None, incompletos: bool = False) -> pd.DataFrame:
+    """Série num ponto, diária ou agregada (semanal, decendial, mensal).
 
     lat, lon     graus decimais (WGS84/SIRGAS).
     variaveis    lista entre pr, Tmax, Tmin, Rs, RH, u2, ET (padrão: todas).
     interpolar   False = valor da célula de 0,1° que contém o ponto (dado original);
                  True  = interpolação bilinear entre os 4 centros vizinhos.
+    escala       'diario', 'semanal', 'decendial' ou 'mensal' (ver brdwgd.escala).
+    agregacao    dentro de cada período: None = soma para pr/ET e média para as demais;
+                 'soma' | 'media' | 'max' | 'min'; ou dict {variável: agregação}.
+    incompletos  True mantém os períodos cortados pelo início/fim pedidos.
 
     Baixa só o(s) tile(s) de ~2°×2° necessários (série 1961–2025 inteira, guardada em cache).
     """
@@ -110,7 +115,7 @@ def ponto(lat: float, lon: float, inicio: str = f"{config.ANO_INI}-01-01",
     df = pd.DataFrame(colunas, index=pd.Index(datas, name="data"))
     df.attrs.update(lat=lat, lon=lon, lat_celula=float(latc[i]), lon_celula=float(lonc[j]),
                     interpolado=interpolar, fonte="BR-DWGD", citacao=config.CITACAO)
-    return df
+    return esc.agregar(df, escala, agregacao, incompletos)
 
 
 # ----------------------------------------------------------------------------- mapa
@@ -160,7 +165,8 @@ def _unidade(var, agregacao):
 
 
 def mapa(variavel: str, inicio: str, fim: str, area: str = "brasil", codigo=None, uf: str | None = None,
-         agregacao: str | None = "soma", suavizar: bool = True, resolucao: float | None = None) -> xr.DataArray:
+         agregacao: str | None = "padrao", suavizar: bool = True, resolucao: float | None = None,
+         escala: str | None = None, incompletos: bool = False) -> xr.DataArray:
     """Mapa de uma variável num período, recortado por município, estado ou Brasil.
 
     variavel    pr, Tmax, Tmin, Rs, RH, u2 ou ET.
@@ -168,8 +174,12 @@ def mapa(variavel: str, inicio: str, fim: str, area: str = "brasil", codigo=None
     area        'municipio', 'estado' ou 'brasil'.
     codigo      município: código IBGE (4108403) ou nome ('Francisco Beltrão', com uf= se ambíguo);
                 estado: sigla ('PR'), código (41) ou nome.
-    agregacao   'soma', 'media', 'max', 'min' dos valores diários no período, ou None para o cubo
-                diário (time, lat, lon).
+    agregacao   'soma', 'media', 'max', 'min' dos valores diários no período; 'padrao' = soma para
+                pr/ET e média para as demais; None = cubo diário (time, lat, lon).
+    escala      None = um mapa do período todo. 'semanal', 'decendial', 'mensal' ou 'diario' =
+                cubo (time, lat, lon) com um mapa por período, agregado com `agregacao`
+                ('padrao' ou None = padrão da variável); time = data de início do período.
+    incompletos com escala: True mantém os períodos cortados pelo início/fim pedidos.
     suavizar    True = interpolação bilinear para uma grade fina e recorte pelo contorno do IBGE
                 (mapa sem "pixels"); False = células originais de 0,1° que tocam a área.
     resolucao   graus da grade fina (padrão: automático, 0,002° a 0,05° conforme o tamanho da área).
@@ -179,8 +189,12 @@ def mapa(variavel: str, inicio: str, fim: str, area: str = "brasil", codigo=None
     """
     var = _var(variavel)
     t0, t1 = _datas(inicio, fim)
+    if agregacao == "padrao" or (agregacao is None and escala is not None):
+        agregacao = esc.agregacao_padrao(var) if escala is None or esc._escala(escala) != "diario" else None
     if agregacao is not None and agregacao not in AGREGACOES:
-        raise ValueError(f"agregacao deve ser uma de {AGREGACOES} ou None")
+        raise ValueError(f"agregacao deve ser uma de {AGREGACOES}, 'padrao' ou None")
+    if escala is not None and esc._escala(escala) == "diario":
+        escala, agregacao = None, None
     A = areas.area(area, codigo, uf)
     validos = areas.mascara_validos()
     latc, lonc = coords()
@@ -188,7 +202,14 @@ def mapa(variavel: str, inicio: str, fim: str, area: str = "brasil", codigo=None
     j0, j1 = max(A.j.min() - 1, 0), min(A.j.max() + 2, config.LARGURA)
     lat_w, lon_w = latc[i0:i1], lonc[j0:j1]
 
-    if agregacao is None:
+    if escala is not None:
+        partes = [esc.agregar_array(d, v, escala, agregacao, incompletos)
+                  for d, v in _janela_anual(var, t0, t1, i0, i1, j0, j1)]
+        tempo = pd.DatetimeIndex(np.concatenate([p[0]["inicio"].values for p in partes]))
+        grosso = np.concatenate([p[1] for p in partes]).astype("float32")
+        if len(tempo) == 0:
+            raise ValueError("nenhum período completo no intervalo; use incompletos=True")
+    elif agregacao is None:
         partes = list(_janela_anual(var, t0, t1, i0, i1, j0, j1))
         tempo = pd.DatetimeIndex(np.concatenate([p[0] for p in partes]))
         grosso = np.concatenate([p[1] for p in partes])
@@ -205,7 +226,7 @@ def mapa(variavel: str, inicio: str, fim: str, area: str = "brasil", codigo=None
     media_area = (np.where(ok, vals, 0) * w).sum(-1) / np.where(ok, w, 0).sum(-1)
 
     attrs = dict(variavel=var, nome=config.VARIAVEIS[var]["nome"], units=_unidade(var, agregacao),
-                 agregacao=str(agregacao), inicio=str(t0.date()), fim=str(t1.date()), area=A.tipo,
+                 agregacao=str(agregacao), escala=str(escala or "periodo"), inicio=str(t0.date()), fim=str(t1.date()), area=A.tipo,
                  codigo=str(A.codigo), nome_area=A.nome, suavizado=suavizar,
                  fonte="BR-DWGD", citacao=config.CITACAO)
     if np.ndim(media_area) == 0:
@@ -243,8 +264,13 @@ def mapa(variavel: str, inicio: str, fim: str, area: str = "brasil", codigo=None
 
 # ----------------------------------------------------------------------------- série da área
 def serie_area(variavel: str, inicio: str, fim: str, area: str = "estado", codigo=None,
-               uf: str | None = None) -> pd.Series:
-    """Série diária da média da área (município/estado/Brasil), ponderada pela fração de cada célula."""
+               uf: str | None = None, escala: str = "diario", agregacao: str | None = None,
+               incompletos: bool = False) -> pd.Series:
+    """Série da média da área (município/estado/Brasil), ponderada pela fração de cada célula.
+
+    escala, agregacao e incompletos como em ponto(): a média espacial é feita no dia e depois
+    agregada no período.
+    """
     var = _var(variavel)
     t0, t1 = _datas(inicio, fim)
     A = areas.area(area, codigo, uf)
@@ -259,4 +285,4 @@ def serie_area(variavel: str, inicio: str, fim: str, area: str = "estado", codig
     s = pd.concat(partes).rename(var)
     s.index.name = "data"
     s.attrs.update(area=A.nome, units=config.VARIAVEIS[var]["units"], citacao=config.CITACAO)
-    return s
+    return esc.agregar(s, escala, agregacao, incompletos)

@@ -4,6 +4,7 @@
     df = bd.ponto(-25.70, -53.06, "1991-01-01", "2020-12-31", ["pr", "Tmax"])
     m  = bd.mapa("pr", "2024-01-01", "2024-01-31", area="estado", codigo="PR")
     bd.plotar(m)
+    dec = bd.ponto(-25.70, -53.06, "2024-01-01", "2024-12-31", escala="decendial")   # 36 decêndios
 
 Os dados vêm das releases de github.com/fcoliveira-utfpr/dados_met e ficam em cache em
 ~/.cache/brdwgd (mude com a variável de ambiente BRDWGD_CACHE).
@@ -11,9 +12,10 @@ Os dados vêm das releases de github.com/fcoliveira-utfpr/dados_met e ficam em c
 from .api import mapa, ponto, serie_area
 from .areas import estados, municipios
 from .config import CITACAO, VARIAVEIS
+from .escala import ESCALAS, agregar, periodos
 from .download import limpar_cache, tamanho_cache
 from .figura import plotar
 
 __version__ = "0.1.0"
-__all__ = ["ponto", "mapa", "serie_area", "municipios", "estados", "plotar",
+__all__ = ["ponto", "mapa", "serie_area", "agregar", "periodos", "ESCALAS", "municipios", "estados", "plotar",
            "limpar_cache", "tamanho_cache", "VARIAVEIS", "CITACAO"]
