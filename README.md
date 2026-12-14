@@ -107,7 +107,7 @@ s = bd.serie_area("pr", "1991-01-01", "2020-12-31", area="estado", codigo="PR", 
 
 # Mapa da chuva de janeiro de 2024 no Paraná
 m = bd.mapa("pr", "2024-01-01", "2024-01-31", area="estado", codigo="PR")
-bd.plotar(m)
+bd.plotar(m)                    # figura pronta para artigo
 ```
 
 ---
@@ -227,12 +227,25 @@ pequeno.
 ### `plotar`
 
 ```python
-bd.plotar(m, ax=None, cmap=None, contorno=True, **kw) -> matplotlib Axes
+bd.plotar(m, ax=None, cmap=None, contorno=True, divisas="auto", barra=True, escala="auto",
+          letra_painel=None, titulo=None, **kw) -> matplotlib Axes
 ```
 
-Faz uma figura rápida de um mapa 2D com barra de cores, título e contorno do IBGE. Cada variável
-tem uma paleta padrão. Para um cubo, selecione um período antes: `bd.plotar(c.isel(time=0))`.
-Requer `matplotlib`.
+Desenha um mapa 2D no estilo de figura de artigo, o mesmo de
+[mudanca_climatica_br](https://github.com/fcoliveira-utfpr/mudanca_climatica_br): sem eixos nem
+título, barra de cores horizontal abaixo do mapa com o rótulo "Variável (unidade)" e vírgula decimal,
+seta norte e barra de escala em km no canto mais vazio do mapa, e contorno do IBGE. Cada variável tem
+uma paleta padrão.
+
+| parâmetro | o que faz |
+|---|---|
+| `divisas` | `"auto"`: divisas das UFs no mapa do Brasil e nenhuma nos demais; `"estados"`, `"municipios"` (municípios de um estado) ou `None` |
+| `escala` | canto da seta norte e da escala: `"auto"`, `"ll"`, `"lr"`, `"ul"`, `"ur"` ou `None` |
+| `letra_painel` | `"a"` escreve "(a)" no canto superior esquerdo, para figuras com vários painéis |
+| `titulo` | `None` (sem título), `True` (área e período) ou um texto |
+| `**kw` | vai para `imshow`, por exemplo `vmin`, `vmax` ou `norm` |
+
+Para um cubo, selecione um período antes: `bd.plotar(c.isel(time=0))`. Requer `matplotlib`.
 
 ### Cache: `tamanho_cache` e `limpar_cache`
 
@@ -373,7 +386,7 @@ import matplotlib.pyplot as plt
 c = bd.mapa("pr", "2024-01-01", "2024-12-31", area="estado", codigo="PR", escala="mensal")
 fig, axs = plt.subplots(3, 4, figsize=(16, 10))
 for ax, t in zip(axs.flat, c.time.values):
-    bd.plotar(c.sel(time=t), ax=ax)
+    bd.plotar(c.sel(time=t), ax=ax, titulo=str(t)[:7], vmin=0, vmax=float(c.max()))
 c.media_area.to_series()                      # chuva mensal média do estado
 ```
 
