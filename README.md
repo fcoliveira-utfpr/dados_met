@@ -37,6 +37,7 @@ confere a integridade de cada arquivo (sha256).
 - [Suavização dos mapas](#suavização-dos-mapas)
 - [Exemplos](#exemplos)
 - [Como os dados estão organizados](#como-os-dados-estão-organizados)
+- [Notebooks e fórmulas](#notebooks-e-fórmulas)
 - [Limitações e cuidados](#limitações-e-cuidados)
 - [Citação](#citação)
 - [Licença](#licença)
@@ -418,6 +419,26 @@ Os valores estão empacotados em int16/uint8 com `scale_factor` e `add_offset`, 
 original, e são decodificados para float32 com `NaN` fora do Brasil. Os scripts que geraram
 tudo a partir do Google Earth Engine estão em [`scripts/`](scripts/), e o plano do pipeline está
 em [`PLANO.md`](PLANO.md).
+
+---
+
+## Notebooks e fórmulas
+
+- **[`examples/`](examples/README.md)**: seis notebooks, um por capítulo, com exemplos de todas
+  as funções e gráficos. Cada um abre direto no Google Colab.
+
+  | Cap. | Notebook | Conteúdo |
+  |---|---|---|
+  | 0 | [00_introducao](examples/00_introducao.ipynb) | variáveis, citação, municípios e estados, cache |
+  | 1 | [01_ponto](examples/01_ponto.ipynb) | séries num ponto, climograma, interpolação |
+  | 2 | [02_escalas_tempo](examples/02_escalas_tempo.ipynb) | semanas, decêndios, meses e agregações |
+  | 3 | [03_series_area](examples/03_series_area.ipynb) | médias de município, estado e Brasil |
+  | 4 | [04_mapas](examples/04_mapas.ipynb) | mapas, suavização, mapas mensais, exportação |
+  | 5 | [05_aplicacoes](examples/05_aplicacoes.ipynb) | normal, anomalia, tendência, extremos, chuva provável |
+
+- **[`docs/FORMULAS.md`](docs/FORMULAS.md)**: todas as fórmulas usadas pela biblioteca
+  (decodificação, grade, interpolação bilinear, média ponderada da área, agregação, definição de
+  semana e decêndio) e pelas análises do Capítulo 5, com explicação e referências.
 
 ---
 

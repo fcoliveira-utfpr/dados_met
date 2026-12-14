@@ -38,4 +38,5 @@ def plotar(da, ax=None, cmap=None, contorno=True, **kw):
     ax.set_xlabel("longitude")
     ax.set_ylabel("latitude")
     ax.set_aspect("equal")
+    ax.grid(False)
     return ax

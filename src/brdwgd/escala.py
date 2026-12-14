@@ -45,9 +45,9 @@ def periodos(datas, escala: str) -> pd.DataFrame:
     ano, mes, dia = d.year.values, d.month.values, d.day.values
     dias_ano = np.where(d.is_leap_year, 366, 365)
     if escala == "diario":
-        p, ini, n = d.dayofyear.values, d, np.ones(len(d), int)
+        p, ini, n = d.day_of_year.values, d, np.ones(len(d), int)
     elif escala == "semanal":
-        p = np.minimum((d.dayofyear.values - 1) // 7 + 1, 52)
+        p = np.minimum((d.day_of_year.values - 1) // 7 + 1, 52)
         ini = pd.to_datetime(pd.DataFrame({"year": ano, "month": 1, "day": 1})) + pd.to_timedelta(7 * (p - 1), "D")
         n = np.where(p < 52, 7, dias_ano - 357)
     elif escala == "decendial":

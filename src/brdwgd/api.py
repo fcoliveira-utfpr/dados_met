@@ -227,7 +227,7 @@ def mapa(variavel: str, inicio: str, fim: str, area: str = "brasil", codigo=None
 
     attrs = dict(variavel=var, nome=config.VARIAVEIS[var]["nome"], units=_unidade(var, agregacao),
                  agregacao=str(agregacao), escala=str(escala or "periodo"), inicio=str(t0.date()), fim=str(t1.date()), area=A.tipo,
-                 codigo=str(A.codigo), nome_area=A.nome, suavizado=suavizar,
+                 codigo=str(A.codigo), nome_area=A.nome, suavizado=int(suavizar),
                  fonte="BR-DWGD", citacao=config.CITACAO)
     if np.ndim(media_area) == 0:
         attrs["media_area"] = float(media_area)

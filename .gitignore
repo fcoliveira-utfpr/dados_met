@@ -11,3 +11,6 @@ saida_teste/
 aux_teste/
 *.egg-info/
 .pytest_cache/
+
+# saídas dos notebooks de exemplo
+examples/saidas/
