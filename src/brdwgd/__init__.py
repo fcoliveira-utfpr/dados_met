@@ -21,7 +21,7 @@ from .escala import ESCALAS, agregar, periodos
 from .download import limpar_cache, tamanho_cache
 from .figura import plotar
 
-__version__ = "0.2.0"
+__version__ = "0.2.1"
 __all__ = ["ponto", "mapa", "serie_area", "agregar", "periodos", "ESCALAS", "municipios", "estados", "plotar",
            "normal", "anomalia", "tendencia", "mann_kendall",
            "dias_sem_chuva", "chuva_persistente", "ondas_calor", "ondas_frio", "indices", "INDICES",

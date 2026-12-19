@@ -1,0 +1,70 @@
+cff-version: 1.2.0
+message: >-
+  Se usar esta biblioteca, cite-a como abaixo. Ao usar os dados, cite também
+  o artigo original do BR-DWGD (Xavier et al., 2022), listado em "references".
+type: software
+title: >-
+  brdwgd: dados meteorológicos diários em grade do Brasil (BR-DWGD, 1961–2025)
+  em Python
+abstract: >-
+  brdwgd é uma biblioteca Python de acesso aberto ao BR-DWGD (Brazilian Daily
+  Weather Gridded Data; Xavier et al., 2022), grade diária de 0,1° (≈ 11 km)
+  que cobre todo o Brasil de 1961 a 2025, com sete variáveis: precipitação,
+  temperaturas máxima e mínima do ar, radiação solar global, umidade relativa,
+  velocidade do vento a 2 m e evapotranspiração de referência (FAO-56), além
+  da temperatura média derivada. A biblioteca entrega séries temporais em
+  qualquer ponto, por interpolação bilinear, e séries médias ou mapas de
+  municípios, estados e do país inteiro, com média espacial ponderada pela
+  fração de cada célula dentro dos limites do IBGE. Os resultados podem ser
+  obtidos nas escalas diária, semanal, decendial, mensal e anual. A biblioteca
+  também calcula normais climatológicas, anomalias absolutas e relativas,
+  tendências (Mann-Kendall e declive de Sen) e índices de extremos: dias sem
+  chuva, chuva persistente, ondas de calor e de frio, índices do ETCCDI e
+  contagens de dias acima ou abaixo de limiares. Não exige conta no Google
+  Earth Engine: os dados ficam nas releases do repositório, em blocos
+  compactados, e a biblioteca baixa só o necessário para cada consulta, com
+  cache local e verificação de integridade (sha256). Os resultados saem como
+  objetos pandas e xarray, com metadados e a referência dos dados anexados.
+authors:
+  - given-names: Fabrício Correia
+    name-particle: de
+    family-names: Oliveira
+    affiliation: Universidade Tecnológica Federal do Paraná (UTFPR)
+version: 0.2.1
+date-released: "2026-12-19"
+license: MIT
+repository-code: "https://github.com/fcoliveira-utfpr/dados_met"
+url: "https://pypi.org/project/brdwgd/"
+keywords:
+  - meteorologia
+  - climatologia
+  - agrometeorologia
+  - Brasil
+  - BR-DWGD
+  - dados em grade
+  - precipitação
+  - temperatura
+  - evapotranspiração
+  - extremos climáticos
+  - ETCCDI
+  - Python
+  - xarray
+references:
+  - type: article
+    title: "New improved Brazilian daily weather gridded data (1961–2020)"
+    authors:
+      - family-names: Xavier
+        given-names: Alexandre C.
+      - family-names: Scanlon
+        given-names: Bridget R.
+      - family-names: King
+        given-names: Carey W.
+      - family-names: Alves
+        given-names: Aline I.
+    journal: International Journal of Climatology
+    volume: 42
+    issue: 16
+    start: 8390
+    end: 8404
+    year: 2022
+    doi: 10.1002/joc.7731

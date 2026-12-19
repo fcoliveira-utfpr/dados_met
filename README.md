@@ -685,10 +685,33 @@ de cada resultado.
 > IBGE — Instituto Brasileiro de Geografia e Estatística. *Malha Municipal 2024*. Rio de Janeiro:
 > IBGE, 2024.
 
-### Esta biblioteca (opcional)
+### Esta biblioteca
 
-> Oliveira, F. C. *brdwgd: acesso em Python ao BR-DWGD por ponto, município, estado e Brasil*.
-> Versão 0.1.0. https://github.com/fcoliveira-utfpr/dados_met
+Se a biblioteca ajudou no seu trabalho, cite-a também (além do artigo dos dados):
+
+> Oliveira, F. C. de. (2026). *brdwgd: dados meteorológicos diários em grade do Brasil
+> (BR-DWGD, 1961–2025) em Python* (versão 0.2.1) [Software]. https://pypi.org/project/brdwgd/
+
+Em ABNT:
+
+> OLIVEIRA, F. C. de. **brdwgd**: dados meteorológicos diários em grade do Brasil (BR-DWGD,
+> 1961–2025) em Python. Versão 0.2.1. [S. l.], 2026. Biblioteca Python. Disponível em:
+> https://pypi.org/project/brdwgd/.
+
+```bibtex
+@software{oliveira2026brdwgd,
+  author  = {Oliveira, Fabrício Correia de},
+  title   = {brdwgd: dados meteorológicos diários em grade do {Brasil} ({BR-DWGD}, 1961--2025) em {Python}},
+  year    = {2026},
+  version = {0.2.1},
+  url     = {https://pypi.org/project/brdwgd/},
+  note    = {Código-fonte: \url{https://github.com/fcoliveira-utfpr/dados_met}}
+}
+```
+
+No GitHub, o botão **"Cite this repository"** (gerado a partir de
+[`CITATION.cff`](https://github.com/fcoliveira-utfpr/dados_met/blob/main/CITATION.cff)) fornece
+a mesma referência em APA e BibTeX.
 
 ---
 
