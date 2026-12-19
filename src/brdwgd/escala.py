@@ -1,4 +1,4 @@
-"""Agregação temporal: diário → semanal, decendial ou mensal.
+"""Agregação temporal: diário → semanal, decendial, mensal ou anual.
 
 Os períodos nunca atravessam o ano, então são comparáveis entre anos:
 
@@ -6,6 +6,7 @@ Os períodos nunca atravessam o ano, então são comparáveis entre anos:
                do ano (8 dias, ou 9 em ano bissexto).
     decendial  3 por mês (36 por ano): dias 1–10, 11–20 e 21–fim do mês (8 a 11 dias).
     mensal     meses do calendário.
+    anual      ano civil (1º/jan a 31/dez).
 
 A agregação padrão de cada variável é soma para pr e ET e média para as demais
 (config.VARIAVEIS[...]["agg_mensal"]).
@@ -17,12 +18,13 @@ import pandas as pd
 
 from . import config
 
-ESCALAS = ("diario", "semanal", "decendial", "mensal")
+ESCALAS = ("diario", "semanal", "decendial", "mensal", "anual")
 AGREGACOES = ("soma", "media", "max", "min")
 _SINONIMOS = {"diaria": "diario", "dia": "diario", "d": "diario",
               "semana": "semanal", "7d": "semanal", "s": "semanal",
               "decendio": "decendial", "decêndio": "decendial", "10d": "decendial",
-              "mes": "mensal", "mês": "mensal", "m": "mensal"}
+              "mes": "mensal", "mês": "mensal", "m": "mensal",
+              "ano": "anual", "a": "anual", "anual": "anual"}
 
 
 def _escala(e: str) -> str:
@@ -38,7 +40,7 @@ def agregacao_padrao(var) -> str:
 
 
 def periodos(datas, escala: str) -> pd.DataFrame:
-    """Para cada data: ano, nº do período no ano (semana 1–52, decêndio 1–36, mês 1–12),
+    """Para cada data: ano, nº do período no ano (semana 1–52, decêndio 1–36, mês 1–12, ano 1),
     data de início e nº de dias do período."""
     escala = _escala(escala)
     d = pd.DatetimeIndex(datas)
@@ -55,10 +57,14 @@ def periodos(datas, escala: str) -> pd.DataFrame:
         p = (mes - 1) * 3 + k + 1
         ini = pd.to_datetime(pd.DataFrame({"year": ano, "month": mes, "day": 1 + 10 * k}))
         n = np.where(k < 2, 10, d.days_in_month.values - 20)
-    else:
+    elif escala == "mensal":
         p = mes
         ini = pd.to_datetime(pd.DataFrame({"year": ano, "month": mes, "day": 1}))
         n = d.days_in_month.values
+    else:
+        p = np.ones(len(d), int)
+        ini = pd.to_datetime(pd.DataFrame({"year": ano, "month": 1, "day": 1}))
+        n = dias_ano
     return pd.DataFrame({"ano": ano, "periodo": p, "inicio": pd.DatetimeIndex(ini), "n_dias": n},
                         index=d)
 
@@ -90,7 +96,8 @@ def agregar_array(datas, x: np.ndarray, escala: str, agregacao: str, incompletos
 
 
 def agregar(obj, escala: str, agregacao=None, incompletos: bool = False):
-    """Agrega uma Series ou um DataFrame diário (de ponto() ou serie_area()) para outra escala.
+    """Agrega uma Series ou um DataFrame diário (de ponto() ou serie_area()) para outra escala
+    ('semanal', 'decendial', 'mensal' ou 'anual').
 
     agregacao   None = padrão de cada variável (soma para pr/ET, média para as outras);
                 'soma' | 'media' | 'max' | 'min' para todas; ou dict {coluna: agregação}.
@@ -116,3 +123,13 @@ def agregar(obj, escala: str, agregacao=None, incompletos: bool = False):
         out = out.iloc[:, 0].rename(obj.name)
     out.attrs = attrs
     return out
+
+
+def dia365(datas) -> np.ndarray:
+    """Dia do ano num calendário sem 29/fev (1–365); 29/fev recebe o número de 28/fev (59)."""
+    d = pd.DatetimeIndex(datas)
+    doy = d.day_of_year.values.copy()
+    pos = d.is_leap_year & ((d.month > 2) | ((d.month == 2) & (d.day == 29)))
+    doy[np.asarray(pos)] -= 1
+    doy[np.asarray((d.month == 2) & (d.day == 29))] = 59
+    return doy

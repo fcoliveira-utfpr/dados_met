@@ -12,14 +12,18 @@ import shapely
 
 from . import areas
 
-CORES = {"pr": "YlGnBu", "ET": "YlOrRd", "Tmax": "RdYlBu_r", "Tmin": "RdYlBu_r",
+CORES = {"pr": "YlGnBu", "ET": "YlOrRd", "Tmax": "RdYlBu_r", "Tmin": "RdYlBu_r", "Tmed": "RdYlBu_r",
          "Rs": "magma_r", "RH": "BrBG", "u2": "PuBu"}
 
 ROTULOS = {"pr": "Precipitação", "ET": "Evapotranspiração de referência", "Tmax": "Temperatura máxima do ar",
-           "Tmin": "Temperatura mínima do ar", "Rs": "Radiação solar", "RH": "Umidade relativa do ar",
+           "Tmin": "Temperatura mínima do ar", "Tmed": "Temperatura média do ar", "Rs": "Radiação solar",
+           "RH": "Umidade relativa do ar",
            "u2": "Velocidade do vento a 2 m"}
 
-UNIDADES = {"mm dia-1": "mm/dia", "MJ m-2": "MJ/m²", "MJ m-2 dia-1": "MJ/m²/dia", "m s-1": "m/s"}
+UNIDADES = {"mm dia-1": "mm/dia", "MJ m-2": "MJ/m²", "MJ m-2 dia-1": "MJ/m²/dia", "m s-1": "m/s",
+            "mm década-1": "mm/década", "°C década-1": "°C/década", "% década-1": "%/década",
+            "mm dia-1 década-1": "mm/dia/década", "MJ m-2 década-1": "MJ/m²/década",
+            "m s-1 década-1": "m/s/década"}
 
 COR_CONTORNO = "#3d3d3d"
 COR_DIVISA = "#5f5f5f"
@@ -42,7 +46,7 @@ def rotulo(da) -> str:
     """'Precipitação (mm)' a partir dos attrs do mapa (ou do nome do DataArray)."""
     a = da.attrs
     v = a.get("variavel", da.name)
-    nome = ROTULOS.get(v) or str(a.get("nome") or v or "").capitalize()
+    nome = a.get("rotulo") or ROTULOS.get(v) or str(a.get("nome") or v or "").capitalize()
     u = a.get("units")
     return f"{nome} ({UNIDADES.get(u, u)})" if u else nome
 
@@ -146,7 +150,8 @@ def plotar(da, ax=None, cmap=None, contorno=True, divisas="auto", barra=True, es
            letra_painel=None, titulo=None, **kw):
     """Desenha o mapa (DataArray 2D de brdwgd.mapa) no estilo de figura de artigo.
 
-    cmap          paleta (padrão por variável).
+    cmap          paleta (padrão: a dos attrs do mapa ou a da variável). Anomalias e tendências
+                  usam escala simétrica em torno de zero, a menos que vmin/vmax/norm sejam dados.
     contorno      contorno do IBGE da área.
     divisas       'auto' (UFs no Brasil, nenhuma no estado/município), 'estados', 'municipios' ou None.
     barra         barra de cores horizontal abaixo do mapa, com vírgula decimal.
@@ -174,8 +179,11 @@ def plotar(da, ax=None, cmap=None, contorno=True, divisas="auto", barra=True, es
     dx = abs(lon[1] - lon[0]) / 2 if len(lon) > 1 else 0.05
     ext = (lon.min() - dx, lon.max() + dx, lat.min() - dy, lat.max() + dy)
     v = da.values
+    if a.get("divergente") and not {"norm", "vmin", "vmax"} & set(kw) and np.isfinite(v).any():
+        lim = float(np.nanpercentile(np.abs(v), 98)) or 1.0     # escala simétrica em torno de zero
+        kw.update(vmin=-lim, vmax=lim)
     aspecto = 1 / np.cos(np.radians(lat.mean()))   # graus de lon e lat com o mesmo comprimento no centro
-    im = ax.imshow(v, extent=ext, cmap=cmap or CORES.get(a.get("variavel"), "viridis"),
+    im = ax.imshow(v, extent=ext, cmap=cmap or a.get("cmap") or CORES.get(a.get("variavel"), "viridis"),
                    interpolation="nearest", aspect=aspecto, zorder=1, **kw)
 
     tem_area = "area" in a and "codigo" in a

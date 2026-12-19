@@ -16,7 +16,7 @@ tm = import_module("03_tiles_mensal")
 
 def main():
     tags = [f"{v}-{tipo}-{exp.VERSAO}" for v in exp.VARIAVEIS for tipo in ("anual", "tiles")]
-    tags += [f"mensal-{exp.VERSAO}", f"aux-{exp.VERSAO}"]
+    tags += [f"mensal-{exp.VERSAO}", f"aux-{exp.VERSAO}", f"clim-{exp.VERSAO}"]
     man = {}
     for tag in tags:
         try:

@@ -83,6 +83,11 @@ m = bd.mapa("pr", "2024-01-01", "2024-01-10", area="brasil", agregacao=None)  # 
 2. [x] Fase A piloto (`scripts/01_exportar_anual.py`): pr 1961 publicado em `pr-anual-v1`; 30 valores conferidos com o GEE.
 3. [x] Fase A completa (455 arquivos, 8,7 GB, 13/12/2026) e Fase D (`aux-v1`, IBGE 2024). [x] Fases B (7 × 222 tiles, 8,4 GB) e C (`mensal-v1`, 0,42 GB) e manifest.json, 13/12/2026.
 4. [x] Biblioteca `brdwgd` (src/brdwgd): ponto(), mapa() com suavização bilinear, serie_area(), plotar(). [ ] PyPI.
+5. [x] Climatologia e extremos (v0.2.0, a partir do ATBD do MapBiomas Atmosfera, Col. 2): escala anual, Tmed,
+   normal(), anomalia(), tendencia() (Mann-Kendall/Sen), dias_sem_chuva(), chuva_persistente(), ondas_calor(),
+   ondas_frio() (WSDI/CSDI), indices() (ETCCDI), dias_limiar(); ponto e mapa.
+   Fase E: release `clim-v1` (`scripts/05_climatologia.py`) com normais 1991–2020 (semanal, decendial, mensal,
+   anual; média e dp) e limiares diários P90 Tmax / P10 Tmin.
 
 ## 6. Atenção
 

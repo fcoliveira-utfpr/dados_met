@@ -2,8 +2,10 @@
 
 Biblioteca Python para usar o **BR-DWGD** (*Brazilian Daily Weather Gridded Data*, Xavier et al.,
 2022) em qualquer **ponto** do Brasil ou como **mapa** e **série média** de um **município**, de
-um **estado** ou do **país inteiro**, nas escalas **diária, semanal, decendial ou mensal**, sem
-conta no Google Earth Engine.
+um **estado** ou do **país inteiro**, nas escalas **diária, semanal, decendial, mensal ou anual**,
+sem conta no Google Earth Engine. Também calcula **normais, anomalias e tendências** e **índices
+de extremos** (dias sem chuva, chuva persistente, ondas de calor e de frio, índices do ETCCDI),
+tanto num ponto quanto em mapa.
 
 Os dados ficam nas [releases deste repositório](https://github.com/fcoliveira-utfpr/dados_met/releases).
 A biblioteca baixa só os arquivos necessários para cada consulta e os guarda em cache local, e
@@ -26,6 +28,8 @@ confere a integridade de cada arquivo (sha256).
   - [`ponto`: série num ponto](#ponto-série-num-ponto)
   - [`serie_area`: série média de município, estado ou Brasil](#serie_area-série-média-de-município-estado-ou-brasil)
   - [`mapa`: mapa ou cubo de uma área](#mapa-mapa-ou-cubo-de-uma-área)
+  - [`normal`, `anomalia` e `tendencia`: climatologia](#normal-anomalia-e-tendencia-climatologia)
+  - [Extremos: `dias_sem_chuva`, `chuva_persistente`, `ondas_calor`, `ondas_frio`, `indices`, `dias_limiar`](#extremos)
   - [`agregar` e `periodos`: escalas de tempo](#agregar-e-periodos-escalas-de-tempo)
   - [`municipios` e `estados`](#municipios-e-estados)
   - [`plotar`](#plotar)
@@ -35,6 +39,7 @@ confere a integridade de cada arquivo (sha256).
 - [Agregação](#agregação)
 - [Recorte por área e média ponderada](#recorte-por-área-e-média-ponderada)
 - [Suavização dos mapas](#suavização-dos-mapas)
+- [Velocidade: o que é rápido e o que é lento](#velocidade-o-que-é-rápido-e-o-que-é-lento)
 - [Exemplos](#exemplos)
 - [Como os dados estão organizados](#como-os-dados-estão-organizados)
 - [Notebooks e fórmulas](#notebooks-e-fórmulas)
@@ -108,6 +113,16 @@ s = bd.serie_area("pr", "1991-01-01", "2020-12-31", area="estado", codigo="PR", 
 # Mapa da chuva de janeiro de 2024 no Paraná
 m = bd.mapa("pr", "2024-01-01", "2024-01-31", area="estado", codigo="PR")
 bd.plotar(m)                    # figura pronta para artigo
+
+# Normal 1991–2020, anomalia de 2024 e tendência da Tmax
+n = bd.normal(["pr", "Tmax"], -25.70, -53.06)                                   # 12 meses
+a = bd.anomalia("pr", "2024-01-01", "2024-12-31", area="estado", codigo="PR", tipo="relativa")
+t = bd.tendencia("Tmax", "1991-01-01", "2020-12-31", area="estado", codigo="PR")
+
+# Ondas de calor de 2024: num ponto, mês a mês, e em mapa
+bd.ondas_calor("2024-01-01", "2024-12-31", -25.70, -53.06, escala="mensal")
+oc = bd.ondas_calor("2024-01-01", "2024-12-31", area="estado", codigo="PR")
+bd.plotar(oc["dias"])
 ```
 
 ---
@@ -127,9 +142,9 @@ bd.ponto(lat, lon, inicio="1961-01-01", fim="2025-12-31", variaveis=None,
 |---|---|
 | `lat`, `lon` | coordenadas em graus decimais (WGS84/SIRGAS 2000); sul e oeste negativos |
 | `inicio`, `fim` | período |
-| `variaveis` | uma variável (`"pr"`) ou lista (`["pr", "Tmax"]`); padrão: as 7 |
+| `variaveis` | uma variável (`"pr"`) ou lista (`["pr", "Tmax"]`); padrão: as 7. Também aceita `"Tmed"` = (Tmax + Tmin)/2 |
 | `interpolar` | `False`: valor da célula de 0,1° que contém o ponto (dado original). `True`: interpolação bilinear entre os 4 centros vizinhos |
-| `escala` | `"diario"`, `"semanal"`, `"decendial"` ou `"mensal"` (ver [Escalas de tempo](#escalas-de-tempo)) |
+| `escala` | `"diario"`, `"semanal"`, `"decendial"`, `"mensal"` ou `"anual"` (ver [Escalas de tempo](#escalas-de-tempo)) |
 | `agregacao` | dentro de cada período: `None` (padrão de cada variável), `"soma"`, `"media"`, `"max"`, `"min"` ou um dict, por exemplo `{"Tmax": "max", "pr": "soma"}` |
 | `incompletos` | `True` mantém os períodos cortados pelo início ou fim pedidos |
 
@@ -170,7 +185,7 @@ bd.mapa(variavel, inicio, fim, area="brasil", codigo=None, uf=None,
 | `variavel` | uma das 7 variáveis |
 | `area`, `codigo`, `uf` | `"municipio"`, `"estado"` ou `"brasil"` (ver [Recorte por área](#recorte-por-área-e-média-ponderada)) |
 | `agregacao` | `"padrao"` (soma para `pr`/`ET`, média para as demais), `"soma"`, `"media"`, `"max"`, `"min"`, ou `None` para o cubo diário |
-| `escala` | `None`: um único mapa do período todo. `"semanal"`, `"decendial"`, `"mensal"`: um mapa por período. `"diario"`: cubo diário |
+| `escala` | `None`: um único mapa do período todo. `"semanal"`, `"decendial"`, `"mensal"`, `"anual"`: um mapa por período. `"diario"`: cubo diário |
 | `suavizar` | `True`: interpolação bilinear para uma grade fina e recorte pelo contorno do IBGE. `False`: células originais de 0,1° |
 | `resolucao` | tamanho do pixel da grade fina em graus; padrão automático, de 0,002° a 0,05° |
 | `incompletos` | com `escala`: `True` mantém os períodos cortados pelo início ou fim |
@@ -191,7 +206,114 @@ média ponderada da área. Nos cubos 3D, essa média vem como a coordenada `medi
 
 Quando o período cobre meses inteiros e a agregação é soma ou média, a função usa o arquivo
 mensal pré-agregado, o que é muito mais rápido em períodos longos (por exemplo, a normal
-1991–2020 de um estado).
+1991–2020 de um estado). O mesmo vale para `escala="mensal"` e `escala="anual"`.
+
+### `normal`, `anomalia` e `tendencia`: climatologia
+
+As funções novas aceitam o local de duas formas: **`lat, lon`** (ponto → `pandas`) ou
+**`area=, codigo=, uf=`** (mapa → `xarray`, recortado e suavizado como em `mapa`, com
+`suavizar=` e `resolucao=`). Os métodos seguem o ATBD do MapBiomas Atmosfera, Coleção 2
+(§2.3), adaptados para os dados diários do BR-DWGD. As fórmulas estão em
+[FORMULAS.md §9](docs/FORMULAS.md#9-climatologia-e-extremos-da-biblioteca).
+
+```python
+bd.normal(variavel, lat=None, lon=None, *, area=None, codigo=None, uf=None, escala="mensal",
+          agregacao=None, referencia=(1991, 2020), estatistica="media", interpolar=False,
+          suavizar=True, resolucao=None)
+bd.anomalia(variavel, inicio, fim, lat=None, lon=None, *, area=..., escala="mensal",
+            tipo="absoluta", agregacao=None, referencia=(1991, 2020), incompletos=False, ...)
+bd.tendencia(variavel, inicio, fim, lat=None, lon=None, *, area=..., escala="anual",
+             agregacao=None, alfa=0.05, apenas_significativa=False, ...)
+```
+
+| Função | O que faz | Ponto | Mapa |
+|---|---|---|---|
+| `normal` | média (ou desvio-padrão, `estatistica="dp"`) de cada período do ano na `referencia` (padrão: normal da OMM, 1991–2020). `escala`: `"mensal"` (12), `"decendial"` (36), `"semanal"` (52), `"anual"` (1) ou `"diario"` (365, sem 29/fev) | `DataFrame` (índice `periodo`, uma coluna por variável; aceita lista de variáveis) | `DataArray (periodo, lat, lon)`; 2D com `escala="anual"` |
+| `anomalia` | `tipo="absoluta"` (valor − normal), `"relativa"` (%, usual para chuva) ou `"padronizada"` (desvios-padrão). Com `escala=None`, compara o período inteiro (por exemplo, a safra de outubro a março) com a mesma janela do calendário em cada ano da referência | `DataFrame` com `valor`, `normal`, `anomalia` (e `dp`) | `DataArray (time, lat, lon)`, ou 2D com `escala=None` |
+| `tendencia` | teste de Mann-Kendall e declividade de Sen, em unidade **por década**. Cada período do ano é testado separadamente: `escala="mensal"` dá a tendência de janeiro, de fevereiro, … | `DataFrame` com `n`, `tau`, `S`, `z`, `p_valor`, `tendencia`, `ic_inf`, `ic_sup`, `significativa` | `Dataset` com `tendencia`, `p_valor`, `tau`; em `attrs`, `tendencia_area` e `p_valor_area` (teste da média da área) |
+
+```python
+# normal decendial de chuva e Tmax num ponto
+bd.normal(["pr", "Tmax"], -25.70, -53.06, escala="decendial")
+
+# chuva da safra 2023/24 (out–mar) em relação à normal, em desvios-padrão, no Paraná
+a = bd.anomalia("pr", "2023-10-01", "2024-03-31", area="estado", codigo="PR",
+                escala=None, tipo="padronizada")
+bd.plotar(a)                      # escala de cores simétrica em torno de zero
+
+# tendência da temperatura média (°C/década), só onde é significativa a 5%
+t = bd.tendencia("Tmed", "1991-01-01", "2020-12-31", area="brasil", apenas_significativa=True)
+bd.plotar(t["tendencia"])
+t.attrs["tendencia_area"], t.attrs["p_valor_area"]
+```
+
+`bd.mann_kendall(x, t)` também está disponível para testar qualquer série (ou matriz, coluna a
+coluna). O `p_valor` sai da aproximação normal, com correção para empates e de continuidade
+(como no `pymannkendall`). A declividade e o intervalo de confiança são iguais aos do
+`scipy.stats.theilslopes`.
+
+### Extremos
+
+```python
+bd.dias_sem_chuva(inicio, fim, lat=None, lon=None, *, area=..., escala=None, limiar=1.0, ...)
+bd.chuva_persistente(inicio, fim, lat=None, lon=None, *, area=..., escala=None, limiar=60, janela=3, ...)
+bd.ondas_calor(inicio, fim, lat=None, lon=None, *, area=..., escala=None, referencia=(1991, 2020),
+               percentil=90, min_dias=6, janela=5, ...)
+bd.ondas_frio(...)             # o mesmo com Tmin < percentil 10
+bd.indices(inicio, fim, lat=None, lon=None, *, area=..., nomes=None, escala="anual", ...)
+bd.dias_limiar(variavel, inicio, fim, lat=None, lon=None, *, limiar, operador=">=", area=..., escala=None, ...)
+```
+
+Com `escala=None` (padrão, exceto em `indices`), a função devolve **um valor para o período
+`[inicio, fim]` inteiro**. Com `"semanal"`, `"decendial"`, `"mensal"` ou `"anual"`, devolve um
+valor por período. Sequências e somas móveis também usam os dias logo antes e depois do período,
+para não cortar um evento na borda.
+
+| Função | Definição | Saída |
+|---|---|---|
+| `dias_sem_chuva` | dias com `pr < limiar` (padrão 1 mm, o dia seco do ETCCDI) | ponto: `Series`; mapa: `DataArray` |
+| `chuva_persistente` | dias que pertencem a alguma janela de 3 dias consecutivos com soma ≥ 60 mm (MapBiomas Atmosfera, adaptado do ETCCDI) | idem |
+| `ondas_calor` | dias com Tmax **acima do percentil 90** daquele dia do calendário (referência 1991–2020, janela de 5 dias centrada) que fazem parte de uma sequência de **≥ 6 dias** (WSDI do ETCCDI) | ponto: `DataFrame`; mapa: `Dataset` |
+| `ondas_frio` | o mesmo com Tmin **abaixo do percentil 10** (CSDI do ETCCDI) | idem |
+| `indices` | `PRCPTOT`, `SDII`, `R1mm`, `R10mm`, `R20mm`, `Rx1day`, `Rx5day`, `CDD`, `CWD`, `TXx`, `TXn`, `TNx`, `TNn`, `SU`, `TR`, `FD`, `DTR` (definições em `bd.INDICES`) | ponto: `DataFrame`; mapa: `Dataset` |
+| `dias_limiar` | dias em que `variavel operador limiar`, por exemplo `Tmin <= 3` (risco de geada) ou `Tmax >= 35` (estresse térmico) | ponto: `Series`; mapa: `DataArray` |
+
+**Ondas de calor e de frio** devolvem, em cada período:
+
+| Coluna/variável | Significado |
+|---|---|
+| `dias` | dias de onda dentro do período |
+| `eventos` | eventos que **terminam** no período. Um evento conta uma vez, no período em que acaba, mesmo que tenha começado no anterior |
+| `duracao_max`, `duracao_media` | duração dos eventos que terminam no período (`NaN` se não houver evento) |
+| `qc` | `True` se algum evento toca a borda dos dados lidos (início de 1961, fim de 2025 ou a margem de 60 dias) e pode estar incompleto |
+
+No ponto, `escala="diario"` devolve Tmax (ou Tmin), o `limiar` de cada dia e as colunas `acima`,
+`onda` e `duracao`, que mostram por que cada dia entrou ou não. O 29/fev fica fora do cálculo do
+percentil e usa o limiar de 28/fev.
+
+```python
+# ondas de calor em 2024, mês a mês, num ponto
+bd.ondas_calor("2024-01-01", "2024-12-31", -25.70, -53.06, escala="mensal")
+
+# os dias da onda de setembro, com o limiar de cada dia
+d = bd.ondas_calor("2024-09-01", "2024-09-30", -25.70, -53.06, escala="diario")
+d[d.onda]
+
+# mapa de dias de onda de calor no verão 2023/24 (limiar 1991–2020 pronto: rápido)
+oc = bd.ondas_calor("2023-12-01", "2024-02-29", area="estado", codigo="PR")
+bd.plotar(oc["dias"]); oc["dias"].attrs["media_area"]
+
+# outra referência (1961–1990): o limiar é calculado na hora (mais lento, ver Velocidade)
+oc61 = bd.ondas_calor("2024-01-01", "2024-12-31", area="estado", codigo="PR", referencia=(1961, 1990))
+
+# índices ETCCDI anuais num ponto; Rx5day e CDD em mapa
+bd.indices("1991-01-01", "2020-12-31", -25.70, -53.06)
+bd.indices("2024-01-01", "2024-12-31", area="estado", codigo="PR", nomes=["Rx5day", "CDD"], escala=None)
+```
+
+Nos mapas com `escala`, a média da área de cada variável fica nas coordenadas
+`media_area_<variável>` (por exemplo, `oc.media_area_dias`). Com `escala=None`, ela fica em
+`oc["dias"].attrs["media_area"]`.
 
 ### `agregar` e `periodos`: escalas de tempo
 
@@ -261,7 +383,8 @@ bd.limpar_cache()    # apaga tudo; devolve os MB liberados
 
 ```python
 bd.VARIAVEIS   # {"pr": {"nome": "precipitação", "units": "mm", ...}, ...}
-bd.ESCALAS     # ("diario", "semanal", "decendial", "mensal")
+bd.ESCALAS     # ("diario", "semanal", "decendial", "mensal", "anual")
+bd.INDICES     # {"PRCPTOT": ("pr", "mm", "chuva total nos dias com pr ≥ 1 mm"), ...}
 bd.CITACAO     # referência de Xavier et al. (2022), pronta para colar
 ```
 
@@ -279,8 +402,9 @@ diretamente.
 | `semanal` | 52 | blocos de 7 dias a partir de 1º/jan. A 52ª semana (a partir de 24/dez, ou 23/dez em ano bissexto) fica com o resto do ano: 8 dias, ou 9 em ano bissexto |
 | `decendial` | 36 | 3 por mês: dias 1–10, 11–20 e 21 ao fim do mês. O 3º decêndio tem de 8 a 11 dias (fevereiro: 8 ou 9; meses de 31 dias: 11) |
 | `mensal` | 12 | meses do calendário |
+| `anual` | 1 | ano civil |
 
-Também são aceitos sinônimos: `"semana"`, `"7d"`, `"decendio"`, `"10d"`, `"mes"`.
+Também são aceitos sinônimos: `"semana"`, `"7d"`, `"decendio"`, `"10d"`, `"mes"`, `"ano"`.
 
 **Períodos incompletos.** Se `inicio` ou `fim` cortam um período (por exemplo, a série começa em
 5 de janeiro), esse período é descartado, porque uma soma de 6 dias não é comparável a uma de 10.
@@ -345,6 +469,34 @@ opção para análises estatísticas por célula.
 
 A suavização melhora a leitura visual, mas **não aumenta a resolução real** do dado, que
 continua sendo de ≈ 11 km.
+
+---
+
+## Velocidade: o que é rápido e o que é lento
+
+Na primeira consulta, quase todo o tempo vai em **baixar** os arquivos. Depois, eles ficam no
+cache e as consultas seguintes na mesma região ou período são rápidas. Tempos medidos numa
+conexão doméstica (num Mac com 8 GB de RAM), com cache vazio salvo indicação:
+
+| Consulta | De onde vêm os dados | Tempo medido |
+|---|---|---|
+| qualquer função num **ponto** | o tile de 2°×2° com a série 1961–2025 (2–11 MB por variável) | 1–30 s (o mais lento é a 1ª consulta da região) |
+| `normal`/`anomalia`/`tendencia` mensal ou anual em mapa | arquivo mensal (≈ 60 MB por variável, uma vez) | 1–20 s |
+| `normal`/`anomalia` decendial ou semanal 1991–2020 em mapa | release `clim-v1`, pronta (≈ 10–20 MB por variável) | município: 6 s; Brasil, 52 semanas: 16 s |
+| `normal`/`anomalia` decendial, semanal ou diária com **outra `referencia`** ou **outra `agregacao`** em mapa | 30 arquivos anuais diários (7–40 MB cada) | ≈ 3 min (município, `pr`, cache vazio) |
+| `ondas_calor`/`ondas_frio` em mapa, referência 1991–2020 e parâmetros padrão | limiar pronto da `clim-v1` + dados do período | estado: ≈ 20 s; Brasil, 1 ano: ≈ 40 s |
+| `ondas_calor`/`ondas_frio` em mapa com **outra `referencia`, `percentil` ou `janela`** | dados diários da referência inteira, limiar calculado na hora | **estado: ≈ 10 s a 1 min; Brasil: baixa ≈ 2,4 GB de tiles e leva ≈ 15–20 min** |
+| `indices`, `dias_sem_chuva`, `chuva_persistente`, `dias_limiar` em mapa | arquivos anuais ou tiles (a biblioteca escolhe o que baixa menos) | segundos (estado, 1 ano) a dezenas de minutos (Brasil, 30 anos) |
+
+Nos extremos em mapa, a biblioteca compara o tamanho do que falta baixar nos **arquivos anuais**
+(o Brasil inteiro, um ano por arquivo) com o dos **tiles** (a série inteira de cada bloco de 2°).
+Para um período curto numa área grande, os anuais são melhores; para um período longo ou uma área
+pequena, os tiles. Os dados diários lidos ficam limitados a ≈ 1,5 GB de memória: acima disso, a
+leitura é feita por tiles, um bloco por vez.
+
+Sem a release `clim-v1` (por exemplo, sem internet para baixá-la), tudo continua funcionando:
+as normais e os limiares são calculados na hora, só que mais devagar. Os valores da `clim-v1`
+diferem do cálculo na hora em no máximo 0,005 (arredondamento para 2 casas na gravação).
 
 ---
 
@@ -419,25 +571,27 @@ bd.agregar(est, "decendial")   # mesmas regras e mesma agregação padrão do BR
 
 ## Como os dados estão organizados
 
-Os arquivos estão em quatro tipos de *release*, e a biblioteca escolhe sozinha quais usar:
+Os arquivos estão em cinco tipos de *release*, e a biblioteca escolhe sozinha quais usar:
 
 | Release | Conteúdo | Usado por |
 |---|---|---|
-| `{var}-anual-v1` | 1 NetCDF por ano com o Brasil inteiro (≈ 7–40 MB) | `mapa` (períodos que não são meses inteiros), `serie_area` |
-| `{var}-tiles-v1` | 1 NetCDF por bloco de 20 × 20 células (≈ 2° × 2°) com a série 1961–2025 | `ponto` |
-| `mensal-v1` | soma mensal (`pr`, `ET`) ou média mensal (demais) de cada variável | `mapa` (meses inteiros) |
+| `{var}-anual-v1` | 1 NetCDF por ano com o Brasil inteiro (≈ 7–40 MB) | `mapa` (períodos que não são meses inteiros), `serie_area`, extremos em mapa (períodos curtos) |
+| `{var}-tiles-v1` | 1 NetCDF por bloco de 20 × 20 células (≈ 2° × 2°) com a série 1961–2025 | `ponto`, extremos em mapa (períodos longos) |
+| `mensal-v1` | soma mensal (`pr`, `ET`) ou média mensal (demais) de cada variável | `mapa` (meses inteiros), `normal`, `anomalia`, `tendencia` (mensal/anual) |
+| `clim-v1` | normais 1991–2020 (média e desvio-padrão, escalas semanal, decendial, mensal e anual) de cada variável e de `Tmed`; percentil 90 diário de Tmax e percentil 10 diário de Tmin (limiares das ondas) | `normal`, `anomalia`, `ondas_calor`, `ondas_frio` em mapa |
 | `aux-v1` | grade, máscara de células válidas, municípios e UFs (IBGE 2024) com a fração de cada célula, `manifest.json` com o sha256 de cada arquivo | todos |
 
 Os valores estão empacotados em int16/uint8 com `scale_factor` e `add_offset`, como no asset
 original, e são decodificados para float32 com `NaN` fora do Brasil. Os scripts que geraram
 tudo a partir do Google Earth Engine estão em [`scripts/`](scripts/), e o plano do pipeline está
-em [`PLANO.md`](PLANO.md).
+em [`PLANO.md`](PLANO.md). A `clim-v1` é gerada por
+[`scripts/05_climatologia.py`](scripts/05_climatologia.py) com as próprias funções da biblioteca.
 
 ---
 
 ## Notebooks e fórmulas
 
-- **[`examples/`](examples/README.md)**: seis notebooks, um por capítulo, com exemplos de todas
+- **[`examples/`](examples/README.md)**: oito notebooks, um por capítulo, com exemplos de todas
   as funções e gráficos. Cada um abre direto no Google Colab.
 
   | Cap. | Notebook | Conteúdo |
@@ -447,11 +601,14 @@ em [`PLANO.md`](PLANO.md).
   | 2 | [02_escalas_tempo](examples/02_escalas_tempo.ipynb) | semanas, decêndios, meses e agregações |
   | 3 | [03_series_area](examples/03_series_area.ipynb) | médias de município, estado e Brasil |
   | 4 | [04_mapas](examples/04_mapas.ipynb) | mapas, suavização, mapas mensais, exportação |
-  | 5 | [05_aplicacoes](examples/05_aplicacoes.ipynb) | normal, anomalia, tendência, extremos, chuva provável |
+  | 5 | [05_aplicacoes](examples/05_aplicacoes.ipynb) | normal, anomalia, tendência, extremos, chuva provável (com `pandas`/`scipy`) |
+  | 6 | [06_clima_extremos](examples/06_clima_extremos.ipynb) | `normal`, `anomalia`, `tendencia`, ondas de calor e de frio, índices de extremos, em ponto e mapa |
+  | 7 | [07_aplicacoes_clima](examples/07_aplicacoes_clima.ipynb) | aplicações: geada, safra de verão, ondas de calor por município, aquecimento no Brasil, seca |
 
 - **[`docs/FORMULAS.md`](docs/FORMULAS.md)**: todas as fórmulas usadas pela biblioteca
   (decodificação, grade, interpolação bilinear, média ponderada da área, agregação, definição de
-  semana e decêndio) e pelas análises do Capítulo 5, com explicação e referências.
+  semana e decêndio, normal, anomalia, Mann-Kendall, ondas de calor e de frio, índices de
+  extremos), com explicação e referências.
 
 ---
 
@@ -463,7 +620,12 @@ em [`PLANO.md`](PLANO.md).
   avaliar a qualidade em cada região, veja Xavier et al. (2022).
 - **Extremos locais são suavizados.** A interpolação tende a reduzir picos de chuva diária e a
   aumentar o número de dias com chuva fraca em relação a uma estação. Isso afeta, por exemplo,
-  índices como a contagem de dias secos.
+  índices como a contagem de dias secos. Por isso `dias_sem_chuva` usa um limiar de 1 mm, e não
+  0 mm como no MapBiomas Atmosfera, que usa o GPM: na grade, um dia com exatamente 0 mm é raro.
+  Use os índices para comparar anos e regiões, não como valores de projeto.
+- **Ondas de calor e de frio** dependem de um limiar relativo (percentil da própria grade). Por
+  isso não são afetadas por um viés constante, mas a suavização reduz a variabilidade diária e
+  pode encurtar os eventos em relação a uma estação.
 - **Municípios pequenos.** Veja `n_celulas` em `bd.municipios()`. Com 1 ou 2 células, o valor
   do município é praticamente o de uma célula vizinha.
 - **Tendências de longo prazo.** A rede de estações mudou ao longo do tempo. Antes de interpretar

@@ -13,7 +13,7 @@ Climatology*, 42(16), 8390–8404. https://doi.org/10.1002/joc.7731 ·
 > meteorológicas: a interpolação das estações e o cálculo da ETo (FAO-56) foram feitos pelos
 > autores do BR-DWGD e estão descritos em Xavier et al. (2022). Aqui estão as operações que a
 > biblioteca faz *sobre* a grade: decodificação, localização, interpolação, médias de área,
-> agregação no tempo e as análises dos exemplos do Capítulo 5.
+> agregação no tempo, climatologia (normal, anomalia, tendência) e índices de extremos.
 
 > ⚠️ **Convenções.** Latitude $\varphi$ e longitude $\lambda$ em graus decimais (sul e oeste
 > negativos). Índice de linha $i$ cresce de norte para sul e índice de coluna $j$ de oeste para
@@ -29,6 +29,7 @@ Climatology*, 42(16), 8390–8404. https://doi.org/10.1002/joc.7731 ·
 - [6. Agregação no tempo](#6-agregação-no-tempo)
 - [7. Escalas de tempo: semana, decêndio e mês](#7-escalas-de-tempo-semana-decêndio-e-mês)
 - [8. Análises dos exemplos (Capítulo 5)](#8-análises-dos-exemplos-capítulo-5)
+- [9. Climatologia e extremos da biblioteca](#9-climatologia-e-extremos-da-biblioteca)
 - [Referências](#referências)
 
 ---
@@ -323,7 +324,9 @@ gera um total parcial, que não seria comparável aos demais.
 ## 8. Análises dos exemplos (Capítulo 5)
 
 Estas análises estão no notebook [`05_aplicacoes.ipynb`](../examples/05_aplicacoes.ipynb),
-escritas com `pandas` e `scipy`. Ainda não são funções da biblioteca.
+escritas com `pandas` e `scipy`. Normal, anomalia, tendência e índices de extremos agora também
+são funções da biblioteca, em ponto e em mapa (§9). A chuva provável (§8.6) continua só no
+notebook.
 
 ### 8.1 Normal climatológica
 
@@ -456,6 +459,153 @@ decêndio tem sua própria distribuição.
 
 ---
 
+## 9. Climatologia e extremos da biblioteca
+
+Funções de `brdwgd.clima` e `brdwgd.extremos`. Os métodos seguem o ATBD do MapBiomas Atmosfera,
+Coleção 2 (MapBiomas, 2026, §2.3), adaptados a dados **diários**: o MapBiomas trabalha com
+campos mensais de ERA5-Land e GPM, e o BR-DWGD tem a série diária, então as métricas são
+calculadas dia a dia e depois agregadas na escala pedida. Todas funcionam num ponto (a célula,
+ou a interpolação bilinear com `interpolar=True`) ou em cada célula de 0,1° de uma área. No
+mapa, o campo é calculado nas células originais e só depois suavizado (§4). A média da área
+(§5) é a média espacial do campo final.
+
+### 9.1 Temperatura média
+
+O BR-DWGD não tem a temperatura média diária. A variável `Tmed` é calculada na leitura:
+
+```math
+T_{med,d} = \frac{T_{\max,d} + T_{\min,d}}{2}
+```
+
+### 9.2 Normal e desvio-padrão
+
+Para o período $p$ do ano (mês, decêndio, semana, ano ou dia), com os $N$ anos da referência
+$a = a_0, \ldots, a_1$ (padrão 1991–2020, $N = 30$):
+
+```math
+\bar X_p = \frac{1}{N} \sum_{a=a_0}^{a_1} X_{a,p}, \qquad
+s_p = \sqrt{\frac{1}{N-1} \sum_{a=a_0}^{a_1} \left(X_{a,p} - \bar X_p\right)^2}
+```
+
+**Onde:** $X_{a,p}$ — o valor do período $p$ no ano $a$, agregado dos dias com a `agregacao`
+pedida (padrão: soma para `pr` e `ET`, média para as demais; §6). Na escala diária, $p$ é o dia
+do ano num calendário sem 29/fev (o 29/fev fica fora da normal e, nas anomalias, usa a normal de
+28/fev). É a Eq. 2 do ATBD do MapBiomas, generalizada para qualquer escala.
+
+### 9.3 Anomalias
+
+As mesmas de §8.2, com $\bar X_p$ e $s_p$ da referência:
+$A = X - \bar X_p$ (absoluta), $A_\% = 100\,(X/\bar X_p - 1)$ (relativa) e
+$Z = (X - \bar X_p)/s_p$ (padronizada). A absoluta é a Eq. 1 do ATBD.
+
+**Janela livre (`escala=None`).** Para um período $[t_0, t_1]$ de até um ano, que pode
+atravessar a virada do ano (por exemplo, outubro a março), a normal é a média da **mesma janela
+do calendário** em cada ano da referência. Se a janela atravessa o ano, ela vai de $t_0$ no ano
+$a$ a $t_1$ no ano $a + 1$, para $a = a_0, \ldots, a_1 - 1$ ($N - 1$ janelas). Um 29/fev na
+ponta da janela vira 28/fev nos anos não bissextos.
+
+### 9.4 Tendência: Mann-Kendall com empates e intervalo de Sen
+
+A estatística $S$ e $\tau$ são as de §8.3. A variância de $S$ tem correção para empates:
+
+```math
+\operatorname{Var}(S) = \frac{1}{18}\left[n(n-1)(2n+5) - \sum_{g} t_g (t_g - 1)(2 t_g + 5)\right]
+```
+
+**Onde:** $t_g$ — número de valores iguais no grupo de empate $g$. $Z$ usa a correção de
+continuidade de §8.3, e o p-valor bilateral é $p = \operatorname{erfc}(|Z|/\sqrt{2})$. A
+tendência é a declividade de Sen $\beta$ (§8.3) com $t$ em anos, multiplicada por 10 (unidade
+por década). O intervalo de confiança de $\beta$ ao nível $1 - \alpha$ vem das declividades
+ordenadas $Q_{(1)} \le \cdots \le Q_{(M)}$, com $M = n(n-1)/2$ (Gilbert, 1987):
+
+```math
+C = z_{1-\alpha/2} \sqrt{\operatorname{Var}(S)}, \qquad
+M_1 = \frac{M - C}{2}, \qquad M_2 = \frac{M + C}{2}, \qquad
+IC = \left[\,Q_{(M_1)},\ Q_{(M_2 + 1)}\,\right]
+```
+
+com $M_1$ e $M_2 + 1$ arredondados para o inteiro mais próximo. Os resultados de $\beta$, do IC e
+de $\tau$ coincidem com os do `scipy.stats` (testes em `tests/`). Cada período do ano forma uma
+série própria (por exemplo, os 30 valores de janeiro). Com `apenas_significativa=True`, a
+tendência vira NaN onde $p > \alpha$, como no ATBD do MapBiomas (§2.3.5).
+
+### 9.5 Dias sem chuva
+
+```math
+DSC = \sum_{d \in P} \mathbb{1}\left[pr_d < L\right], \qquad L = 1\ \text{mm (padrão)}
+```
+
+O MapBiomas conta os dias com 0 mm no GPM (ATBD §2.3.2). Na grade interpolada do BR-DWGD, um
+valor de exatamente 0 é raro (a interpolação espalha chuva fraca), então o padrão é o dia seco
+do ETCCDI ($pr < 1$ mm).
+
+### 9.6 Chuva persistente
+
+Com a soma móvel de $k$ dias que termina no dia $d$, $R_d = \sum_{i=0}^{k-1} pr_{d-i}$, um dia é
+de chuva persistente se pertence a alguma janela com $R \ge L$:
+
+```math
+CP_d = \max_{j = d}^{d+k-1} \mathbb{1}\left[R_j \ge L\right], \qquad
+DCP = \sum_{d \in P} CP_d
+```
+
+**Onde:** $k = 3$ dias e $L = 60$ mm (padrão), como no ATBD do MapBiomas (§2.3.3), adaptado do
+ETCCDI (Karl et al., 1999). As janelas podem começar antes do período $P$ e terminar depois dele.
+
+### 9.7 Ondas de calor e de frio
+
+**Limiar.** Para cada dia do calendário $c = 1, \ldots, 365$ (sem 29/fev), o percentil $q$ de
+todos os valores da referência numa janela de $w = 5$ dias centrada em $c$:
+
+```math
+\theta_c = Q_q\left\{ T_{a,\,c+k} : a = a_0, \ldots, a_1;\ k = -\tfrac{w-1}{2}, \ldots, \tfrac{w-1}{2} \right\}
+```
+
+com $T = T_{\max}$ e $q = 90$ para calor (WSDI) e $T = T_{\min}$ e $q = 10$ para frio (CSDI).
+São $N \times w = 150$ valores por dia. Nas pontas do ano, a janela usa os dias do ano anterior
+ou seguinte. O percentil é o de interpolação linear (`numpy.percentile`), arredondado a 0,01 °C.
+Não se faz o *bootstrap* do ETCCDI dentro da referência, como no ATBD do MapBiomas.
+
+**Dia de onda.** O dia $d$ é de onda se $T_d > \theta_{c(d)}$ (calor) ou $T_d < \theta_{c(d)}$
+(frio) e faz parte de uma sequência de pelo menos $m = 6$ dias consecutivos nessa condição. O
+29/fev usa $\theta$ de 28/fev.
+
+**Métricas de cada período $P$** (ATBD do MapBiomas, §2.3.4):
+
+| Métrica | Definição |
+|---|---|
+| `dias` | nº de dias de onda dentro de $P$ |
+| `eventos` | nº de sequências cujo **último dia** está em $P$ (cada evento conta uma vez, no período em que termina) |
+| `duracao_max` | maior duração desses eventos (NaN sem evento) |
+| `duracao_media` | duração média desses eventos (NaN sem evento) |
+| `qc` | algum evento de $P$ toca a borda dos dados lidos, então sua duração pode estar incompleta |
+
+Os dados são lidos com 60 dias de margem antes e depois do período pedido, para que um evento
+que atravessa a borda tenha a duração completa.
+
+### 9.8 Índices de extremos (ETCCDI)
+
+Calculados em cada período $P$ a partir dos dias de $P$ (Zhang et al., 2011):
+
+| Índice | Definição | Unidade |
+|---|---|---|
+| PRCPTOT | $\sum pr_d$ com $pr_d \ge 1$ mm | mm |
+| SDII | PRCPTOT / nº de dias com $pr_d \ge 1$ mm | mm dia⁻¹ |
+| R1mm, R10mm, R20mm | nº de dias com $pr_d \ge$ 1, 10, 20 mm | dias |
+| Rx1day | $\max_d pr_d$ | mm |
+| Rx5day | $\max_d \sum_{i=0}^{4} pr_{d-i}$, com a janela terminando em $P$ | mm |
+| CDD, CWD | maior sequência de dias com $pr_d < 1$ mm (CDD) ou $\ge 1$ mm (CWD), cortada nas bordas de $P$ | dias |
+| TXx, TXn | maior e menor $T_{\max}$ | °C |
+| TNx, TNn | maior e menor $T_{\min}$ | °C |
+| SU | nº de dias com $T_{\max} > 25$ °C | dias |
+| TR | nº de dias com $T_{\min} > 20$ °C | dias |
+| FD | nº de dias com $T_{\min} < 0$ °C | dias |
+| DTR | média de $T_{\max} - T_{\min}$ | °C |
+
+`dias_limiar` conta os dias de $P$ com `variavel operador limiar` (`>`, `>=`, `<`, `<=`).
+
+---
+
 ## Referências
 
 - Allen, R. G., Pereira, L. S., Raes, D., & Smith, M. (1998). *Crop evapotranspiration:
@@ -463,10 +613,17 @@ decêndio tem sua própria distribuição.
   FAO.
 - Assis, F. N., Arruda, H. V., & Pereira, A. R. (1996). *Aplicações de estatística à
   climatologia: teoria e prática*. Editora Universitária UFPel.
+- Gilbert, R. O. (1987). *Statistical methods for environmental pollution monitoring*. Van
+  Nostrand Reinhold.
 - IBGE — Instituto Brasileiro de Geografia e Estatística. (2024). *Malha Municipal 2024*. IBGE.
+- Karl, T. R., Nicholls, N., & Ghazi, A. (1999). CLIVAR/GCOS/WMO workshop on indices and
+  indicators for climate extremes: workshop summary. *Climatic Change*, 42, 3–7.
+  https://doi.org/10.1023/A:1005491526870
 - Kendall, M. G. (1975). *Rank correlation methods* (4th ed.). Charles Griffin.
 - Mann, H. B. (1945). Nonparametric tests against trend. *Econometrica*, 13(3), 245–259.
   https://doi.org/10.2307/1907187
+- MapBiomas. (2026). *MapBiomas Atmosphere — Algorithm Theoretical Basis Document (ATBD),
+  Collection 2*. https://github.com/mapbiomas/brazil-atmosphere
 - Press, W. H., Teukolsky, S. A., Vetterling, W. T., & Flannery, B. P. (2007). *Numerical
   recipes: the art of scientific computing* (3rd ed.). Cambridge University Press.
 - Sen, P. K. (1968). Estimates of the regression coefficient based on Kendall's tau. *Journal of
@@ -485,11 +642,11 @@ decêndio tem sua própria distribuição.
   practices* (WMO-No. 134). WMO.
 - WMO — World Meteorological Organization. (2017). *WMO guidelines on the calculation of climate
   normals* (WMO-No. 1203). WMO.
+- Xavier, A. C. *Brazilian Daily Weather Gridded Data (BR-DWGD)*, versão v_3.2.4 (1961–2025).
+  https://sites.google.com/site/alexandrecandidoxavierufes/brazilian-daily-weather-gridded-data
 - Xavier, A. C., Scanlon, B. R., King, C. W., & Alves, A. I. (2022). New improved Brazilian
   daily weather gridded data (1961–2020). *International Journal of Climatology*, 42(16),
   8390–8404. https://doi.org/10.1002/joc.7731
-- Xavier, A. C. *Brazilian Daily Weather Gridded Data (BR-DWGD)*, versão v_3.2.4 (1961–2025).
-  https://sites.google.com/site/alexandrecandidoxavierufes/brazilian-daily-weather-gridded-data
 - Zhang, X., Alexander, L., Hegerl, G. C., Jones, P., Klein Tank, A., Peterson, T. C., Trewin,
   B., & Zwiers, F. W. (2011). Indices for monitoring changes in extremes based on daily
   temperature and precipitation data. *WIREs Climate Change*, 2(6), 851–870.

@@ -22,6 +22,8 @@ VARIAVEIS = {
     "RH":   dict(nome="umidade relativa", units="%", agg_mensal="media"),
     "u2":   dict(nome="vento a 2 m", units="m s-1", agg_mensal="media"),
     "ET":   dict(nome="evapotranspiração de referência", units="mm", agg_mensal="soma"),
+    # derivada: (Tmax + Tmin) / 2, calculada na leitura (o BR-DWGD não traz a média diária)
+    "Tmed": dict(nome="temperatura média", units="°C", agg_mensal="media", derivada=("Tmax", "Tmin")),
 }
 
 CITACAO = ("Xavier, A. C., Scanlon, B. R., King, C. W., & Alves, A. I. (2022). New improved Brazilian "
@@ -45,3 +47,5 @@ def tag_tiles(var):
 
 TAG_MENSAL = f"mensal-{VERSAO}"
 TAG_AUX = f"aux-{VERSAO}"
+TAG_CLIM = f"clim-{VERSAO}"          # normais 1991–2020 e limiares de ondas de calor/frio
+REFERENCIA = (1991, 2020)            # normal climatológica padrão da OMM
