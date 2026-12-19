@@ -17,6 +17,24 @@ confere a integridade de cada arquivo (sha256).
 > (valores, método), consulte o [site oficial do BR-DWGD](https://sites.google.com/site/alexandrecandidoxavierufes/brazilian-daily-weather-gridded-data).
 > Para problemas com a biblioteca, abra uma *issue* neste repositório.
 
+### Como citar
+
+**Dados (obrigatório):**
+
+> Xavier, A. C., Scanlon, B. R., King, C. W., & Alves, A. I. (2022). New improved Brazilian
+> daily weather gridded data (1961–2020). *International Journal of Climatology*, *42*(16),
+> 8390–8404. https://doi.org/10.1002/joc.7731
+
+> Xavier, A. C. *Brazilian Daily Weather Gridded Data (BR-DWGD)*, versão v_3.2.4 (1961–2025).
+> https://sites.google.com/site/alexandrecandidoxavierufes/brazilian-daily-weather-gridded-data
+
+**Biblioteca:**
+
+> Oliveira, F. C. de. (2026). *brdwgd: dados meteorológicos diários em grade do Brasil
+> (BR-DWGD, 1961–2025) em Python* (versão 0.2.1) [Software]. https://pypi.org/project/brdwgd/
+
+Versões em ABNT e BibTeX estão na seção [Citação](#citação).
+
 ---
 
 ## Sumário
@@ -651,6 +669,12 @@ Ao usar estes dados em trabalhos, relatórios ou publicações, cite o artigo do
 > daily weather gridded data (1961–2020). *International Journal of Climatology*, *42*(16),
 > 8390–8404. https://doi.org/10.1002/joc.7731
 
+Em ABNT:
+
+> XAVIER, A. C.; SCANLON, B. R.; KING, C. W.; ALVES, A. I. New improved Brazilian daily weather
+> gridded data (1961–2020). **International Journal of Climatology**, v. 42, n. 16,
+> p. 8390–8404, 2022. DOI: https://doi.org/10.1002/joc.7731.
+
 e, recomendado, o site com as versões e atualizações do conjunto:
 
 > Xavier, A. C. *Brazilian Daily Weather Gridded Data (BR-DWGD)*. Disponível em:
@@ -687,7 +711,8 @@ de cada resultado.
 
 ### Esta biblioteca
 
-Se a biblioteca ajudou no seu trabalho, cite-a também (além do artigo dos dados):
+Se a biblioteca ajudou no seu trabalho, cite-a **junto com** o artigo dos dados acima
+(Xavier et al., 2022). A biblioteca não substitui a citação dos dados.
 
 > Oliveira, F. C. de. (2026). *brdwgd: dados meteorológicos diários em grade do Brasil
 > (BR-DWGD, 1961–2025) em Python* (versão 0.2.1) [Software]. https://pypi.org/project/brdwgd/

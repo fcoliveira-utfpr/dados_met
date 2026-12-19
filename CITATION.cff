@@ -1,7 +1,10 @@
 cff-version: 1.2.0
 message: >-
-  Se usar esta biblioteca, cite-a como abaixo. Ao usar os dados, cite também
-  o artigo original do BR-DWGD (Xavier et al., 2022), listado em "references".
+  Ao usar os dados, cite obrigatoriamente o artigo do BR-DWGD: Xavier, A. C.,
+  Scanlon, B. R., King, C. W., & Alves, A. I. (2022). New improved Brazilian
+  daily weather gridded data (1961–2020). International Journal of
+  Climatology, 42(16), 8390–8404. https://doi.org/10.1002/joc.7731.
+  Se usar a biblioteca, cite-a também, como abaixo.
 type: software
 title: >-
   brdwgd: dados meteorológicos diários em grade do Brasil (BR-DWGD, 1961–2025)
@@ -68,3 +71,11 @@ references:
     end: 8404
     year: 2022
     doi: 10.1002/joc.7731
+    url: "https://doi.org/10.1002/joc.7731"
+  - type: data
+    title: "Brazilian Daily Weather Gridded Data (BR-DWGD), versão v_3.2.4 (1961–2025)"
+    authors:
+      - family-names: Xavier
+        given-names: Alexandre C.
+    url: "https://sites.google.com/site/alexandrecandidoxavierufes/brazilian-daily-weather-gridded-data"
+    notes: "Grade diária de 0,1° para o Brasil, 1961–2025; distribuída pelo Google Earth Engine (projects/ee-alexandrexavier/assets/BR-DWGD)."
