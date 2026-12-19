@@ -1,0 +1,38 @@
+name: Publicar no PyPI
+
+# Publica a biblioteca quando uma tag de versão (v0.2.0, v0.2.1, ...) é enviada.
+# As tags dos dados (pr-tiles-v1, clim-v1, ...) não disparam este fluxo.
+on:
+  push:
+    tags:
+      - "v*"
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - name: Conferir se a tag bate com a versão do pyproject
+        run: |
+          VERSAO=$(grep -m1 '^version' pyproject.toml | cut -d'"' -f2)
+          test "v$VERSAO" = "${GITHUB_REF_NAME}" || { echo "Tag ${GITHUB_REF_NAME} ≠ versão v$VERSAO"; exit 1; }
+      - run: uv build
+      - run: uvx twine check dist/*
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dist
+          path: dist/
+
+  publicar:
+    needs: build
+    runs-on: ubuntu-latest
+    environment: pypi
+    permissions:
+      id-token: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: dist
+          path: dist/
+      - uses: pypa/gh-action-pypi-publish@release/v1

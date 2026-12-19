@@ -10,6 +10,18 @@ readme = "README.md"
 requires-python = ">=3.10"
 license = { text = "MIT" }
 authors = [{ name = "Fabrício Correia de Oliveira" }]
+keywords = ["meteorologia", "clima", "brasil", "br-dwgd", "agrometeorologia", "precipitação", "evapotranspiração", "xarray"]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Intended Audience :: Science/Research",
+    "License :: OSI Approved :: MIT License",
+    "Natural Language :: Portuguese (Brazilian)",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3 :: Only",
+    "Topic :: Scientific/Engineering :: Atmospheric Science",
+    "Topic :: Scientific/Engineering :: GIS",
+]
 dependencies = ["numpy", "pandas", "xarray", "h5netcdf", "h5py", "pyarrow", "shapely>=2"]
 
 [project.optional-dependencies]
@@ -18,6 +30,10 @@ pipeline = ["earthengine-api", "pyshp"]
 
 [project.urls]
 Repositorio = "https://github.com/fcoliveira-utfpr/dados_met"
+Documentacao = "https://github.com/fcoliveira-utfpr/dados_met#readme"
+Exemplos = "https://github.com/fcoliveira-utfpr/dados_met/tree/main/examples"
+Formulas = "https://github.com/fcoliveira-utfpr/dados_met/blob/main/docs/FORMULAS.md"
+Problemas = "https://github.com/fcoliveira-utfpr/dados_met/issues"
 
 [tool.setuptools.packages.find]
 where = ["src"]

@@ -85,10 +85,16 @@ Requer Python ≥ 3.10.
 
 ```bash
 # com suporte a figuras (matplotlib)
-pip install "brdwgd[figuras] @ git+https://github.com/fcoliveira-utfpr/dados_met"
+pip install "brdwgd[figuras]"
 
 # só os dados
-pip install "brdwgd @ git+https://github.com/fcoliveira-utfpr/dados_met"
+pip install brdwgd
+```
+
+Para a versão em desenvolvimento, direto do GitHub:
+
+```bash
+pip install "brdwgd[figuras] @ git+https://github.com/fcoliveira-utfpr/dados_met"
 ```
 
 Dependências: `numpy`, `pandas`, `xarray`, `h5netcdf`, `h5py`, `pyarrow`, `shapely>=2`
@@ -214,7 +220,7 @@ As funções novas aceitam o local de duas formas: **`lat, lon`** (ponto → `pa
 **`area=, codigo=, uf=`** (mapa → `xarray`, recortado e suavizado como em `mapa`, com
 `suavizar=` e `resolucao=`). Os métodos seguem o ATBD do MapBiomas Atmosfera, Coleção 2
 (§2.3), adaptados para os dados diários do BR-DWGD. As fórmulas estão em
-[FORMULAS.md §9](docs/FORMULAS.md#9-climatologia-e-extremos-da-biblioteca).
+[FORMULAS.md §9](https://github.com/fcoliveira-utfpr/dados_met/blob/main/docs/FORMULAS.md#9-climatologia-e-extremos-da-biblioteca).
 
 ```python
 bd.normal(variavel, lat=None, lon=None, *, area=None, codigo=None, uf=None, escala="mensal",
@@ -583,29 +589,29 @@ Os arquivos estão em cinco tipos de *release*, e a biblioteca escolhe sozinha q
 
 Os valores estão empacotados em int16/uint8 com `scale_factor` e `add_offset`, como no asset
 original, e são decodificados para float32 com `NaN` fora do Brasil. Os scripts que geraram
-tudo a partir do Google Earth Engine estão em [`scripts/`](scripts/), e o plano do pipeline está
-em [`PLANO.md`](PLANO.md). A `clim-v1` é gerada por
-[`scripts/05_climatologia.py`](scripts/05_climatologia.py) com as próprias funções da biblioteca.
+tudo a partir do Google Earth Engine estão em [`scripts/`](https://github.com/fcoliveira-utfpr/dados_met/tree/main/scripts), e o plano do pipeline está
+em [`PLANO.md`](https://github.com/fcoliveira-utfpr/dados_met/blob/main/PLANO.md). A `clim-v1` é gerada por
+[`scripts/05_climatologia.py`](https://github.com/fcoliveira-utfpr/dados_met/blob/main/scripts/05_climatologia.py) com as próprias funções da biblioteca.
 
 ---
 
 ## Notebooks e fórmulas
 
-- **[`examples/`](examples/README.md)**: oito notebooks, um por capítulo, com exemplos de todas
+- **[`examples/`](https://github.com/fcoliveira-utfpr/dados_met/blob/main/examples/README.md)**: oito notebooks, um por capítulo, com exemplos de todas
   as funções e gráficos. Cada um abre direto no Google Colab.
 
   | Cap. | Notebook | Conteúdo |
   |---|---|---|
-  | 0 | [00_introducao](examples/00_introducao.ipynb) | variáveis, citação, municípios e estados, cache |
-  | 1 | [01_ponto](examples/01_ponto.ipynb) | séries num ponto, climograma, interpolação |
-  | 2 | [02_escalas_tempo](examples/02_escalas_tempo.ipynb) | semanas, decêndios, meses e agregações |
-  | 3 | [03_series_area](examples/03_series_area.ipynb) | médias de município, estado e Brasil |
-  | 4 | [04_mapas](examples/04_mapas.ipynb) | mapas, suavização, mapas mensais, exportação |
-  | 5 | [05_aplicacoes](examples/05_aplicacoes.ipynb) | normal, anomalia, tendência, extremos, chuva provável (com `pandas`/`scipy`) |
-  | 6 | [06_clima_extremos](examples/06_clima_extremos.ipynb) | `normal`, `anomalia`, `tendencia`, ondas de calor e de frio, índices de extremos, em ponto e mapa |
-  | 7 | [07_aplicacoes_clima](examples/07_aplicacoes_clima.ipynb) | aplicações: geada, safra de verão, ondas de calor por município, aquecimento no Brasil, seca |
+  | 0 | [00_introducao](https://github.com/fcoliveira-utfpr/dados_met/blob/main/examples/00_introducao.ipynb) | variáveis, citação, municípios e estados, cache |
+  | 1 | [01_ponto](https://github.com/fcoliveira-utfpr/dados_met/blob/main/examples/01_ponto.ipynb) | séries num ponto, climograma, interpolação |
+  | 2 | [02_escalas_tempo](https://github.com/fcoliveira-utfpr/dados_met/blob/main/examples/02_escalas_tempo.ipynb) | semanas, decêndios, meses e agregações |
+  | 3 | [03_series_area](https://github.com/fcoliveira-utfpr/dados_met/blob/main/examples/03_series_area.ipynb) | médias de município, estado e Brasil |
+  | 4 | [04_mapas](https://github.com/fcoliveira-utfpr/dados_met/blob/main/examples/04_mapas.ipynb) | mapas, suavização, mapas mensais, exportação |
+  | 5 | [05_aplicacoes](https://github.com/fcoliveira-utfpr/dados_met/blob/main/examples/05_aplicacoes.ipynb) | normal, anomalia, tendência, extremos, chuva provável (com `pandas`/`scipy`) |
+  | 6 | [06_clima_extremos](https://github.com/fcoliveira-utfpr/dados_met/blob/main/examples/06_clima_extremos.ipynb) | `normal`, `anomalia`, `tendencia`, ondas de calor e de frio, índices de extremos, em ponto e mapa |
+  | 7 | [07_aplicacoes_clima](https://github.com/fcoliveira-utfpr/dados_met/blob/main/examples/07_aplicacoes_clima.ipynb) | aplicações: geada, safra de verão, ondas de calor por município, aquecimento no Brasil, seca |
 
-- **[`docs/FORMULAS.md`](docs/FORMULAS.md)**: todas as fórmulas usadas pela biblioteca
+- **[`docs/FORMULAS.md`](https://github.com/fcoliveira-utfpr/dados_met/blob/main/docs/FORMULAS.md)**: todas as fórmulas usadas pela biblioteca
   (decodificação, grade, interpolação bilinear, média ponderada da área, agregação, definição de
   semana e decêndio, normal, anomalia, Mann-Kendall, ondas de calor e de frio, índices de
   extremos), com explicação e referências.
